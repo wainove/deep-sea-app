@@ -55,7 +55,7 @@ button:disabled{opacity:.45;transform:none;cursor:default}
 <button data-act="reset" id="resetBtn">🗑 Сброс прогресса</button>
 <div class="toast" id="toast"></div>
 <script>
-var VER='0.5.0';
+var VER='0.6.0';
 /* Рыбы: 8 видов по 4 слоям глубины. l — слой, p — цена. */
 var FISH=[
  {id:0,n:'Карась',e:'🐟',p:5,l:1},
@@ -199,7 +199,7 @@ function actRaw(name,val){
  if(name==='prest'){ return doPrestige(); }
  if(name==='reset'){ return doReset(); }
  if(name==='xp'){ return xpOpen(+val); }
- if(name==='buy'){ return yaBuy(val); }
+ if(name==='buy'){ if(tgDetect()){ return tgBuy(val); } return yaBuy(val); }
  if(name==='ad'){
   if(VK.ready){ return vkShowAd(val); }
   if(YA.ready){ return yaShowAd(val); }
@@ -431,6 +431,23 @@ function tgInit(){
   }catch(e){}
  };
  (document.head||document.body).appendChild(sc);
+}
+
+/* ===== Telegram Stars (XTR, v0.6.0): invoice-ссылки, openInvoice, подсказка @premiumbot ===== */
+var TGI={noads:'https://t.me/$sy9cpkOocEn-FwAAipVPwcDHPGY',x2gold:'https://t.me/$U32aBUOocEn_FwAAEOh8dCpEwtE',starter:'https://t.me/$8xc--EOocEkAGAAABGglcDpGZHk'};
+var TGP={noads:75,x2gold:100,starter:50};
+function tgBuy(id){
+ var iid=String(id);
+ if(IAPL.indexOf(iid)<0||!TGI[iid]){ return; }
+ if(S.iap[iid]===true){ toast('Уже куплено ✅'); render(); return; }
+ if(!TG.ok||!TG.wa||!TG.wa.openInvoice){ toast('Покупки доступны в Telegram'); render(); return; }
+ try{
+  TG.wa.openInvoice(TGI[iid],function(status){
+   if(status==='paid'){ grantIap(iid); }
+   else if(status==='failed'){ toast('Покупка не удалась. Пополнить Stars: @premiumbot /stars'); render(); }
+   else if(status==='cancelled'){ toast('Покупка отменена. Пополнить Stars: @premiumbot /stars'); render(); }
+  });
+ }catch(e){ toast('Покупки недоступны'); render(); }
 }
 
 /* ===== Кросс-промо портфеля ===== */
@@ -729,7 +746,7 @@ function shopHtml(){
  for(i=0;i<IAPL.length;i++){
   id=IAPL[i]; own=S.iap[id]===true;
   out+='<div class="row"><span>'+IAPN[id].n+'<br><span class="small">'+IAPN[id].d+'</span></span>'
-   +(own?'<b>✅</b>':'<button class="buy" data-act="buy" data-id="'+id+'">Купить</button>')+'</div>';
+   +(own?'<b>✅</b>':'<button class="buy" data-act="buy" data-id="'+id+'">Купить'+(tgDetect()?' '+TGP[id]+'⭐':'')+'</button>')+'</div>';
  }
  out+='</div>';
  return out;
@@ -850,7 +867,7 @@ globalThis.DS=function(){ return {VER:VER,S:function(){ return S; },act:act,save
  yaShowAd:yaShowAd,vkShowAd:vkShowAd,
  yaDetect:yaDetect,yaInit:yaInit,yaSdkReady:yaSdkReady,yaCloudLoad:yaCloudLoad,yaCloudSave:yaCloudSave,
  vkDetect:vkDetect,vkInit:vkInit,vkCloudLoad:vkCloudLoad,vkCloudSave:vkCloudSave,
- tgDetect:tgDetect,tgInit:tgInit,tg:function(){ return TG; },XPROMO:XPROMO,XP_SELF:XP_SELF,
+ tgDetect:tgDetect,tgInit:tgInit,tg:function(){ return TG; },tgBuy:tgBuy,TGI:TGI,TGP:TGP,XPROMO:XPROMO,XP_SELF:XP_SELF,
  xpList:xpList,xpOpen:xpOpen,xpTgOpen:xpTgOpen,
  VK:function(){ return VK; },YA:function(){ return YA; },FS:function(){ return FS; },
  IAPL:IAPL,IAPN:IAPN,
